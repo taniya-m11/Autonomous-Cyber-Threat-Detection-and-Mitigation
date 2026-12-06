@@ -45,3 +45,26 @@ To explore intelligent and adaptive cybersecurity solutions through the integrat
 
 ## Author
 Taniya M
+
+## Project Screenshots
+
+### AI Analyst Assistant
+![AI Assistant](screenshots/assistant-chat.webp)
+
+### Live Threat Detection Console
+![Live Console](screenshots/live-console.webp)
+
+### Model Insights
+![Model Insight](screenshots/model-insight.webp)
+
+### Campaign Correlation
+![Campaign Correlation](screenshots/campaign-correlation.jpeg)
+
+### Threat Distribution and Mitigation
+![Threat Distribution](screenshots/threat-distribution.webp)
+
+### Threat Overview
+![Threat Overview](screenshots/threat-overview.webp)
+
+### Simulation Controls
+![Simulation Controls](screenshots/simulation-controls.webp)
