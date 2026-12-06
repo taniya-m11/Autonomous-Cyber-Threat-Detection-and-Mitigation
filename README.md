@@ -49,22 +49,25 @@ Taniya M
 ## Project Screenshots
 
 ### AI Analyst Assistant
-![AI Assistant](screenshots/assistant-chat.webp)
+![AI Analyst Assistant](AI%20Analyst%20Assistant.jpeg)
 
 ### Live Threat Detection Console
-![Live Console](screenshots/live-console.webp)
+![Live Threat Detection Console](Live%20Threat%20Detection%20Console.jpeg)
 
 ### Model Insights
-![Model Insight](screenshots/model-insight.webp)
+![Model Insights](Model%20Insights.jpeg)
 
 ### Campaign Correlation
-![Campaign Correlation](screenshots/campaign-correlation.jpeg)
+![Campaign Correlation](Campaign%20Correlation.jpeg)
 
 ### Threat Distribution and Mitigation
-![Threat Distribution](screenshots/threat-distribution.webp)
+![Threat Distribution](Threat%20Distribution.jpeg)
 
 ### Threat Overview
-![Threat Overview](screenshots/threat-overview.webp)
+![Threat Overview](Threat%20Overview.jpeg)
+
+### Simulation Controls
+![Simulation Controls](Simulation%20Controls.jpeg)
 
 ### Simulation Controls
 ![Simulation Controls](screenshots/simulation-controls.webp)
