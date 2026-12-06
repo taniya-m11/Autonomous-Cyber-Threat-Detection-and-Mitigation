@@ -68,6 +68,3 @@ Taniya M
 
 ### Simulation Controls
 ![Simulation Controls](Simulation%20Controls.jpeg)
-
-### Simulation Controls
-![Simulation Controls](screenshots/simulation-controls.webp)
