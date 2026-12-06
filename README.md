@@ -30,7 +30,7 @@ This project focuses on developing an autonomous cybersecurity system that detec
 ## Installation
 
 1. Clone the repository:
-   `git clone https://github.com/taniya-m11/autonomous-cyber-threat-detection-genai-rl.git`
+   `git clone https://github.com/taniya-m11/Autonomous-Cyber-Threat-Detection-and-Mitigation.git`
 
 2. Navigate to the project directory.
 
