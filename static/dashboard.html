@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<title>Autonomous Threat Response Console</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<style>
+/* ============================================================
+   AEGIS — design tokens
+   Two fully-designed themes (not just inverted), a mono data face
+   for machine output, a system sans for UI chrome.
+   ============================================================ */
+:root{
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-data: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Consolas, monospace;
+  --radius-panel: 10px;
+  --radius-chip: 3px;
+}
+html[data-theme="dark"]{
+  --bg: #0a0d12;
+  --bg-raised: #12161d;
+  --bg-raised-2: #171c25;
+  --bg-sunken: #070a0e;
+  --border: #242a35;
+  --border-soft: #1a1f29;
+  --text: #e7ebf1;
+  --text-muted: #8893a1;
+  --text-dim: #5b6472;
+  --accent: #ffa53e;
+  --accent-ink: #1f1206;
+  --info: #9b8cff;
+  --danger: #ff4d6a;
+  --success: #35d48a;
+  --warn: #ffd166;
+  --shadow: 0 10px 30px rgba(0,0,0,.35);
+}
+html[data-theme="light"]{
+  --bg: #eef1f5;
+  --bg-raised: #ffffff;
+  --bg-raised-2: #f6f8fa;
+  --bg-sunken: #e4e8ee;
+  --border: #dbe1e9;
+  --border-soft: #e7ebf0;
+  --text: #161b22;
+  --text-muted: #5b6472;
+  --text-dim: #8893a1;
+  --accent: #d87f16;
+  --accent-ink: #fff6ea;
+  --info: #6a56e0;
+  --danger: #d6273f;
+  --success: #138a58;
+  --warn: #a8720b;
+  --shadow: 0 10px 24px rgba(20,25,35,.08);
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--text); font-family:var(--font-ui);
+  transition: background .25s ease, color .25s ease;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:inherit}
+::selection{background:var(--accent); color:var(--accent-ink)}
+
+/* ---------- Shell layout: slim nav rail + content ---------- */
+.shell{display:grid; grid-template-columns:64px 1fr; min-height:100vh}
+.rail{
+  background:var(--bg-sunken); border-right:1px solid var(--border-soft);
+  display:flex; flex-direction:column; align-items:center; padding:18px 0; gap:6px;
+  position:sticky; top:0; height:100vh;
+}
+.rail-mark{margin-bottom:18px}
+.rail-btn{
+  width:40px; height:40px; border-radius:var(--radius-chip); border:1px solid transparent;
+  background:transparent; color:var(--text-dim); display:flex; align-items:center; justify-content:center;
+  cursor:pointer; font-size:16px;
+}
+.rail-btn:hover{color:var(--text); background:var(--bg-raised)}
+.rail-btn.active{color:var(--accent); background:var(--bg-raised); border-color:var(--border)}
+.rail-spacer{flex:1}
+
+.content{min-width:0}
+
+/* ---------- Top bar ---------- */
+header{
+  position:sticky; top:0; z-index:20; background:color-mix(in srgb, var(--bg) 88%, transparent);
+  backdrop-filter:blur(10px); border-bottom:1px solid var(--border-soft);
+  padding:14px 26px; display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;
+}
+.brand{display:flex; align-items:center; gap:11px}
+.brand-text h1{font-size:15.5px; margin:0; font-weight:700; letter-spacing:.2px}
+.brand-text .sub{font-size:11.5px; color:var(--text-dim); margin-top:1px}
+.hdr-right{display:flex; align-items:center; gap:14px}
+
+.live-pill{
+  display:flex; align-items:center; gap:7px; font-size:11.5px; color:var(--text-muted);
+  font-family:var(--font-data); padding:5px 10px; border:1px solid var(--border); border-radius:20px;
+}
+.dot{width:7px; height:7px; border-radius:50%; background:var(--text-dim)}
+.dot.on{background:var(--success); box-shadow:0 0 0 0 rgba(53,212,138,.6); animation:breathe 2s infinite}
+@keyframes breathe{
+  0%{box-shadow:0 0 0 0 rgba(53,212,138,.45)}
+  70%{box-shadow:0 0 0 7px rgba(53,212,138,0)}
+  100%{box-shadow:0 0 0 0 rgba(53,212,138,0)}
+}
+
+.audio-toggle{
+  font-family:var(--font-data); font-size:11px; padding:5px 11px; border-radius:20px;
+  border:1px solid var(--border); background:var(--bg-raised); color:var(--text-dim); cursor:pointer;
+}
+.audio-toggle.on{color:var(--success); border-color:var(--success)}
+
+.theme-toggle{
+  display:flex; align-items:center; border:1px solid var(--border); border-radius:20px; padding:3px; gap:2px;
+  background:var(--bg-raised);
+}
+.theme-toggle button{
+  border:none; background:transparent; width:30px; height:26px; border-radius:16px; cursor:pointer;
+  color:var(--text-dim); font-size:13px; display:flex; align-items:center; justify-content:center;
+}
+.theme-toggle button.active{background:var(--accent); color:var(--accent-ink)}
+
+main{padding:22px 26px 60px; max-width:1360px; margin:0 auto}
+section{margin-bottom:34px; scroll-margin-top:70px}
+.section-head{display:flex; align-items:baseline; justify-content:space-between; margin-bottom:14px; gap:12px; flex-wrap:wrap}
+.section-head h2{font-size:14px; margin:0; font-weight:700; color:var(--text)}
+.section-head .hint{font-size:12px; color:var(--text-dim)}
+
+/* ---------- Panels ---------- */
+.panel{
+  background:var(--bg-raised); border:1px solid var(--border-soft); border-radius:var(--radius-panel);
+  padding:18px 20px;
+}
+.grid{display:grid; gap:16px}
+.g-12{grid-template-columns:repeat(12,1fr)}
+.span-4{grid-column:span 4} .span-5{grid-column:span 5} .span-6{grid-column:span 6}
+.span-7{grid-column:span 7} .span-8{grid-column:span 8} .span-12{grid-column:span 12}
+.span-3{grid-column:span 3}
+@media (max-width:860px){ .g-12 > [class*="span-"]{grid-column:span 12 !important} }
+
+/* ---------- Hero: threat gauge ---------- */
+.hero{display:flex; align-items:center; gap:28px; flex-wrap:wrap}
+.gauge-wrap{position:relative; width:168px; height:168px; flex:none}
+.gauge-label{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+.gauge-label .num{font-family:var(--font-data); font-size:30px; font-weight:700; line-height:1}
+.gauge-label .cap{font-size:10.5px; color:var(--text-dim); margin-top:4px}
+.hero-stats{display:flex; gap:28px; flex-wrap:wrap; flex:1}
+.stat{min-width:108px}
+.stat .v{font-family:var(--font-data); font-size:24px; font-weight:700}
+.stat .l{font-size:11.5px; color:var(--text-dim); margin-top:3px}
+
+/* ---------- Campaign banner ---------- */
+.campaign-banner{
+  display:none; border-radius:var(--radius-panel); padding:16px 20px; margin-bottom:22px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--danger) 14%, var(--bg-raised)), var(--bg-raised));
+  border:1px solid color-mix(in srgb, var(--danger) 45%, var(--border));
+  border-left:4px solid var(--danger);
+  position:relative; overflow:hidden;
+}
+.campaign-banner.show{display:flex; align-items:center; gap:16px; flex-wrap:wrap}
+.campaign-banner .tag{
+  font-family:var(--font-data); font-size:11px; font-weight:700; color:var(--danger);
+  border:1px solid var(--danger); padding:3px 8px; border-radius:var(--radius-chip); flex:none;
+}
+.campaign-banner .msg{font-size:13px; flex:1; min-width:200px}
+.campaign-banner .chain{font-family:var(--font-data); font-size:11.5px; color:var(--text-muted); margin-top:3px}
+
+/* ---------- KPI chips row ---------- */
+.kpi-row{display:grid; grid-template-columns:repeat(6,1fr); gap:1px; background:var(--border-soft);
+  border:1px solid var(--border-soft); border-radius:var(--radius-panel); overflow:hidden}
+.kpi{background:var(--bg-raised); padding:14px 16px}
+.kpi .v{font-family:var(--font-data); font-size:20px; font-weight:700}
+.kpi .l{font-size:10.5px; color:var(--text-dim); margin-top:3px; text-transform:none}
+@media (max-width:860px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:480px){.kpi-row{grid-template-columns:repeat(2,1fr)}}
+
+/* ---------- Controls ---------- */
+.ctrl-row{display:flex; flex-wrap:wrap; gap:10px; align-items:center}
+select, button{
+  font-family:var(--font-ui); background:var(--bg-raised-2); color:var(--text); border:1px solid var(--border);
+  border-radius:var(--radius-chip); padding:8px 12px; font-size:12.5px; cursor:pointer;
+}
+button:hover{border-color:var(--text-dim)}
+button:disabled{opacity:.45; cursor:not-allowed}
+button.primary{background:var(--accent); color:var(--accent-ink); border-color:var(--accent); font-weight:700}
+button.danger-btn{background:var(--danger); color:#2a0a0f; border-color:var(--danger); font-weight:700}
+button.ghost{background:transparent}
+.inject-grid{display:flex; flex-wrap:wrap; gap:7px; margin-top:12px}
+.inject-grid button{font-size:11px; padding:6px 10px}
+
+/* ---------- Charts (custom-drawn, no external chart library) ---------- */
+.chart-box{height:230px; display:flex; align-items:center; gap:18px}
+.donut-wrap{position:relative; width:150px; height:150px; flex:none}
+.donut-center{position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center}
+.donut-center .n{font-family:var(--font-data); font-size:20px; font-weight:700}
+.donut-center .l{font-size:9.5px; color:var(--text-dim)}
+.legend{display:flex; flex-direction:column; gap:7px; font-size:11.5px; flex:1; max-height:200px; overflow-y:auto}
+.legend-row{display:flex; align-items:center; gap:8px}
+.legend-swatch{width:9px; height:9px; border-radius:2px; flex:none}
+.legend-name{font-family:var(--font-data); color:var(--text-muted); flex:1}
+.legend-val{font-family:var(--font-data); color:var(--text-dim)}
+
+.barchart{width:100%; display:flex; flex-direction:column; justify-content:center; gap:14px}
+.bar-row{display:grid; grid-template-columns:90px 1fr 40px; gap:10px; align-items:center; font-size:11.5px}
+.bar-row .bname{font-family:var(--font-data); color:var(--text-muted)}
+.bar-track{background:var(--bg-sunken); border-radius:3px; height:16px; overflow:hidden}
+.bar-fill{height:100%; border-radius:3px; transition:width .5s ease}
+.bar-row .bval{font-family:var(--font-data); text-align:right; color:var(--text-dim)}
+
+/* ---------- Explainability bars ---------- */
+.imp-row{display:grid; grid-template-columns:150px 1fr 48px; gap:12px; align-items:center; font-size:12px; margin-bottom:10px}
+.imp-row .name{font-family:var(--font-data); color:var(--text-muted)}
+.imp-bar-bg{background:var(--bg-sunken); border-radius:3px; height:7px; overflow:hidden}
+.imp-bar{background:var(--info); height:100%; border-radius:3px}
+.imp-row .pct{font-family:var(--font-data); text-align:right; color:var(--text-dim)}
+
+/* ---------- Live console (log-style table) ---------- */
+.console{
+  background:var(--bg-sunken); border:1px solid var(--border-soft); border-radius:var(--radius-panel);
+  overflow:hidden;
+}
+.console-head{
+  display:grid; grid-template-columns:90px 130px 150px 70px 60px 120px 110px; gap:10px;
+  padding:10px 16px; font-size:10.5px; color:var(--text-dim); border-bottom:1px solid var(--border-soft);
+}
+.console-body{max-height:380px; overflow-y:auto}
+.log-row{
+  display:grid; grid-template-columns:90px 130px 150px 70px 60px 120px 110px; gap:10px;
+  padding:9px 16px; font-family:var(--font-data); font-size:11.5px; border-left:3px solid transparent;
+  border-bottom:1px solid var(--border-soft); align-items:center;
+  animation: rowin .35s ease;
+}
+@keyframes rowin{from{opacity:0; transform:translateY(-4px)} to{opacity:1; transform:none}}
+.log-row.sev-low{border-left-color:var(--success)}
+.log-row.sev-med{border-left-color:var(--warn)}
+.log-row.sev-high{border-left-color:var(--danger)}
+.log-row .ip{color:var(--text-muted)}
+.log-row .lbl{font-weight:700}
+.log-row .flags{display:flex; gap:5px}
+.flagpill{font-size:9.5px; padding:2px 6px; border-radius:var(--radius-chip); font-weight:700; font-family:var(--font-ui)}
+.flagpill.zd{color:var(--info); border:1px solid var(--info)}
+.flagpill.camp{color:var(--danger); border:1px solid var(--danger)}
+.action-ignore{color:var(--text-dim)}
+.action-alert_only{color:var(--warn)}
+.action-block_ip{color:var(--info)}
+.action-isolate_host{color:var(--danger); font-weight:700}
+
+/* ---------- Narrative feed ---------- */
+.narrative-item{
+  padding:11px 14px; border-left:3px solid var(--border); margin-bottom:10px; font-size:12.5px;
+  line-height:1.55; color:var(--text-muted); background:var(--bg-raised-2); border-radius:0 6px 6px 0;
+}
+.narrative-item.zero{border-left-color:var(--info)}
+.narrative-item.campaign{border-left-color:var(--danger)}
+.narrative-time{font-family:var(--font-data); font-size:10.5px; color:var(--text-dim); margin-bottom:4px; display:flex; justify-content:space-between; align-items:center}
+.speak-btn{
+  background:transparent; border:1px solid var(--border); color:var(--text-dim); border-radius:4px;
+  font-size:10px; padding:2px 7px; cursor:pointer; line-height:1.4;
+}
+.speak-btn:hover{color:var(--accent); border-color:var(--accent)}
+.speak-btn.speaking{color:var(--accent); border-color:var(--accent)}
+
+/* ---------- AI Assistant chat panel ---------- */
+.chat-wrap{display:flex; flex-direction:column; height:520px}
+.chat-log{flex:1; overflow-y:auto; padding:6px 4px; display:flex; flex-direction:column; gap:12px}
+.chat-msg{max-width:82%; padding:10px 13px; border-radius:10px; font-size:12.8px; line-height:1.5}
+.chat-msg.user{align-self:flex-end; background:var(--accent); color:var(--accent-ink); border-bottom-right-radius:2px}
+.chat-msg.bot{align-self:flex-start; background:var(--bg-raised-2); border:1px solid var(--border-soft); color:var(--text); border-bottom-left-radius:2px; font-family:var(--font-data)}
+.chat-msg.bot .speak-btn{margin-top:7px}
+.chat-input-row{display:flex; gap:8px; margin-top:12px; align-items:center}
+.chat-input-row input[type=text]{
+  flex:1; background:var(--bg-raised-2); border:1px solid var(--border); border-radius:20px;
+  padding:10px 16px; color:var(--text); font-family:var(--font-ui); font-size:13px;
+}
+.chat-input-row input[type=text]:focus{outline:none; border-color:var(--accent)}
+.mic-btn{
+  width:38px; height:38px; border-radius:50%; border:1px solid var(--border); background:var(--bg-raised-2);
+  color:var(--text-muted); cursor:pointer; font-size:15px; flex:none; display:flex; align-items:center; justify-content:center;
+}
+.mic-btn.listening{background:var(--danger); color:white; border-color:var(--danger); animation:breathe 1.4s infinite}
+.chat-suggestions{display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+.chat-suggestions button{font-size:10.5px; padding:5px 10px; border-radius:14px}
+.voice-note{font-size:10.5px; color:var(--text-dim); margin-top:8px; text-align:center}
+
+footer{padding:20px 26px 40px; color:var(--text-dim); font-size:11.5px; max-width:1360px; margin:0 auto; line-height:1.6}
+footer b{color:var(--text-muted)}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <nav class="rail">
+    <svg class="rail-mark" width="26" height="26" viewBox="0 0 48 48">
+      <polygon points="24,3 44,13 44,31 24,45 4,31 4,13" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+      <polygon points="24,13 36,19 36,27 24,35 12,27 12,19" fill="var(--accent)" opacity="0.9"/>
+    </svg>
+    <button class="rail-btn active" data-target="sec-overview" title="Overview">◆</button>
+    <button class="rail-btn" data-target="sec-campaigns" title="Campaigns">◈</button>
+    <button class="rail-btn" data-target="sec-model" title="Model insight">◇</button>
+    <button class="rail-btn" data-target="sec-console" title="Live console">▤</button>
+    <button class="rail-btn" data-target="sec-assistant" title="AI Assistant">⬡</button>
+    <div class="rail-spacer"></div>
+  </nav>
+
+  <div class="content">
+    <header>
+      <div class="brand">
+        <svg width="28" height="28" viewBox="0 0 48 48">
+          <polygon points="24,3 44,13 44,31 24,45 4,31 4,13" fill="none" stroke="var(--accent)" stroke-width="2.4"/>
+          <polygon points="24,13 36,19 36,27 24,35 12,27 12,19" fill="var(--accent)" opacity="0.9"/>
+        </svg>
+        <div class="brand-text">
+          
+          <div class="sub">Autonomous Threat Response Console</div>
+        </div>
+      </div>
+      <div class="hdr-right">
+        <div class="live-pill"><span class="dot" id="statusDot"></span><span id="statusText">simulation idle</span></div>
+        <button class="audio-toggle" id="audioAlertToggle" title="Toggle spoken critical alerts">🔊 audio alerts: off</button>
+        <div class="theme-toggle">
+          <button id="btnDark" title="Dark theme">●</button>
+          <button id="btnLight" title="Light theme">○</button>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ============ OVERVIEW ============ -->
+      <section id="sec-overview">
+        <div class="section-head">
+          <h2>Overview</h2>
+          
+        </div>
+
+        <div class="campaign-banner" id="campaignBanner">
+          <div class="tag">campaign</div>
+          <div style="flex:1">
+            <div class="msg" id="campaignMsg">Coordinated multi-stage attack detected</div>
+            <div class="chain" id="campaignChain"></div>
+          </div>
+        </div>
+
+        <div class="panel hero" style="margin-bottom:16px">
+          <div class="gauge-wrap">
+            <svg width="168" height="168" viewBox="0 0 168 168">
+              <circle cx="84" cy="84" r="72" fill="none" stroke="var(--bg-sunken)" stroke-width="14"/>
+              <circle id="gaugeArc" cx="84" cy="84" r="72" fill="none" stroke="var(--success)" stroke-width="14"
+                      stroke-linecap="round" stroke-dasharray="452" stroke-dashoffset="452"
+                      transform="rotate(-90 84 84)" style="transition:stroke-dashoffset .6s ease, stroke .6s ease"/>
+            </svg>
+            <div class="gauge-label">
+              <div class="num" id="gaugeNum">0</div>
+              <div class="cap">threat level</div>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat"><div class="v" id="kpiTotal">0</div><div class="l">total events</div></div>
+            <div class="stat"><div class="v" id="kpiThreats" style="color:var(--danger)">0</div><div class="l">threats flagged</div></div>
+            <div class="stat"><div class="v" id="kpiMitigated" style="color:var(--info)">0</div><div class="l">auto-mitigated</div></div>
+            <div class="stat"><div class="v" id="kpiZeroDay" style="color:var(--info)">0</div><div class="l">zero-day catches</div></div>
+            <div class="stat"><div class="v" id="kpiCampaigns" style="color:var(--danger)">0</div><div class="l">campaigns confirmed</div></div>
+            <div class="stat"><div class="v" id="kpiAccuracy" style="color:var(--success)">–</div><div class="l">model accuracy</div></div>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:16px">
+          <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:12.5px">Simulation controls</h2></div>
+          <div class="ctrl-row">
+            <select id="attackRate">
+              <option value="0.15">Attack rate: low</option>
+              <option value="0.35" selected>Attack rate: medium</option>
+              <option value="0.6">Attack rate: high</option>
+            </select>
+            <select id="eps">
+              <option value="1">Speed: 1/s</option>
+              <option value="2" selected>Speed: 2/s</option>
+              <option value="5">Speed: 5/s</option>
+            </select>
+            <button class="primary" id="startBtn">▶ start simulation</button>
+            <button id="stopBtn" disabled>■ stop</button>
+            <button class="danger-btn" id="campaignBtn">⛓ trigger campaign drill</button>
+            <button class="ghost" id="clearBtn">clear log</button>
+          </div>
+          <div class="inject-grid" id="injectRow"></div>
+        </div>
+
+        <div class="grid g-12">
+          <div class="panel span-6">
+            <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:12.5px">Threat type distribution</h2></div>
+            <div class="chart-box">
+              <div class="donut-wrap">
+                <svg width="150" height="150" viewBox="0 0 150 150" id="donutSvg"></svg>
+                <div class="donut-center"><div class="n" id="donutTotal">0</div><div class="l">events</div></div>
+              </div>
+              <div class="legend" id="donutLegend"></div>
+            </div>
+          </div>
+          <div class="panel span-6">
+            <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:12.5px">Mitigation actions taken</h2></div>
+            <div class="chart-box"><div class="barchart" id="actionBars"></div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CAMPAIGNS ============ -->
+      <section id="sec-campaigns">
+        <div class="section-head">
+          <h2>Campaign correlation</h2>
+          <span class="hint">Multi-stage kill-chain detection across source IPs, 120s window</span>
+        </div>
+        <div class="panel">
+          <p style="font-size:12.5px; color:var(--text-muted); line-height:1.6; margin:0 0 10px">
+            A single probe or login attempt is medium severity on its own. When the <b>same source IP</b>
+            progresses through 2 or more kill-chain stages — recon → initial access → command &amp; control → impact —
+            within a short window, the correlator raises a confirmed campaign, forcing severity to 100 and the
+            response to full host isolation. 
+          </p>
+          <div id="campaignLog" style="font-family:var(--font-data); font-size:11.5px; color:var(--text-muted)">
+            No campaigns confirmed yet this session.
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MODEL INSIGHT ============ -->
+      <section id="sec-model">
+        <div class="section-head">
+          <h2>Model insight</h2>
+          <span class="hint"></span>
+        </div>
+        <div class="panel">
+          <div id="importanceBars"></div>
+        </div>
+      </section>
+
+      <!-- ============ LIVE CONSOLE ============ -->
+      <section id="sec-console">
+        <div class="section-head">
+          <h2>Live console</h2>
+          <span class="hint">Most recent 40 events</span>
+        </div>
+        <div class="grid g-12">
+          <div class="span-7">
+            <div class="console">
+              <div class="console-head">
+                <div>time</div><div>source ip</div><div>classification</div><div>conf.</div><div>sev.</div><div>action</div><div>flags</div>
+              </div>
+              <div class="console-body" id="eventsBody"></div>
+            </div>
+          </div>
+          <div class="span-5 panel">
+            <div class="section-head" style="margin-bottom:10px"><h2 style="font-size:12.5px">Field reports (generative narratives)</h2></div>
+            <div id="narrativeFeed" style="max-height:340px; overflow-y:auto"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ AI ASSISTANT ============ -->
+      <section id="sec-assistant">
+        <div class="section-head">
+          <h2>AI analyst assistant</h2>
+          <span class="hint">Ask about data in plain English</span>
+        </div>
+        <div class="panel">
+          <div class="chat-wrap">
+            <div class="chat-suggestions" id="chatSuggestions"></div>
+            <div class="chat-log" id="chatLog"></div>
+            <div class="chat-input-row">
+              <button class="mic-btn" id="micBtn" title="Ask by voice">🎤</button>
+              <input type="text" id="chatInput" placeholder="Ask about threat level, campaigns, a specific IP..." />
+              <button class="primary" id="chatSendBtn">send</button>
+            </div>
+            <div class="voice-note" id="voiceNote"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      
+    </footer>
+  </div>
+</div>
+
+<script>
+const el = id => document.getElementById(id);
+
+/* ---------------- Theme handling ---------------- */
+function applyTheme(t){
+  document.documentElement.setAttribute('data-theme', t);
+  localStorage.setItem('aegis-theme', t);
+  el('btnDark').classList.toggle('active', t === 'dark');
+  el('btnLight').classList.toggle('active', t === 'light');
+}
+el('btnDark').onclick = () => applyTheme('dark');
+el('btnLight').onclick = () => applyTheme('light');
+applyTheme(localStorage.getItem('aegis-theme') || 'dark');
+
+/* ---------------- Nav scroll-spy ---------------- */
+const navBtns = [...document.querySelectorAll('.rail-btn')];
+navBtns.forEach(b => b.addEventListener('click', () => {
+  document.getElementById(b.dataset.target).scrollIntoView({behavior:'smooth', block:'start'});
+}));
+const sections = navBtns.map(b => document.getElementById(b.dataset.target));
+const spy = new IntersectionObserver((entries) => {
+  entries.forEach(entry => {
+    if(entry.isIntersecting){
+      navBtns.forEach(b => b.classList.toggle('active', b.dataset.target === entry.target.id));
+    }
+  });
+}, {rootMargin: '-20% 0px -70% 0px'});
+sections.forEach(s => spy.observe(s));
+
+/* ---------------- Inject buttons ---------------- */
+const INJECTABLE = ["normal","dos","probe","brute_force","phishing","sql_injection","malware_c2","data_exfiltration","ransomware"];
+el('injectRow').innerHTML = INJECTABLE.map(l => `<button data-label="${l}">+ ${l}</button>`).join('')
+  + `<button data-label="random" style="opacity:.75">+ random</button>`;
+el('injectRow').addEventListener('click', async (e) => {
+  const label = e.target?.dataset?.label;
+  if(!label) return;
+  await fetch('/api/manual_event', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({label})});
+  refreshStatus(); refreshEvents();
+});
+
+el('campaignBtn').onclick = async () => {
+  el('campaignBtn').disabled = true;
+  const res = await fetch('/api/simulate_campaign', {method:'POST'});
+  const data = await res.json();
+  el('campaignBtn').disabled = false;
+  refreshStatus(); refreshEvents();
+};
+
+function badgeColor(label){
+  const m = {normal:'var(--success)', dos:'var(--danger)', probe:'var(--warn)', brute_force:'var(--info)',
+    phishing:'var(--info)', sql_injection:'var(--danger)', malware_c2:'var(--warn)', data_exfiltration:'var(--danger)',
+    ransomware:'var(--danger)', unknown_zero_day:'var(--info)'};
+  return m[label] || 'var(--text-muted)';
+}
+function sevClass(sev){ return sev >= 67 ? 'sev-high' : sev >= 34 ? 'sev-med' : 'sev-low'; }
+
+async function refreshStatus(){
+  const res = await fetch('/api/status');
+  const data = await res.json();
+  el('kpiTotal').textContent = data.total_events;
+  const threats = Object.entries(data.by_label || {}).filter(([k]) => k !== 'normal').reduce((s,[,v]) => s+v, 0);
+  el('kpiThreats').textContent = threats;
+  const mitigated = (data.by_action?.block_ip || 0) + (data.by_action?.isolate_host || 0);
+  el('kpiMitigated').textContent = mitigated;
+  el('kpiZeroDay').textContent = data.zero_day_count || 0;
+  el('kpiCampaigns').textContent = data.campaign_count || 0;
+
+  el('statusDot').className = 'dot' + (data.simulation_running ? ' on' : '');
+  el('statusText').textContent = data.simulation_running ? 'simulation running' : 'simulation idle';
+  el('startBtn').disabled = data.simulation_running;
+  el('stopBtn').disabled = !data.simulation_running;
+
+  const sev = data.avg_recent_severity || 0;
+  const circumference = 452;
+  const offset = circumference - (sev/100)*circumference;
+  const arc = el('gaugeArc');
+  arc.style.strokeDashoffset = offset;
+  arc.style.stroke = sev >= 67 ? 'var(--danger)' : sev >= 34 ? 'var(--warn)' : 'var(--success)';
+  el('gaugeNum').textContent = Math.round(sev);
+
+  updatePieChart(data.by_label || {});
+  updateActionChart(data.by_action || {});
+}
+
+async function refreshEvents(){
+  const res = await fetch('/api/events?limit=40');
+  const events = await res.json();
+  const body = el('eventsBody');
+  body.innerHTML = events.map(e => {
+    const label = e.is_zero_day ? 'unknown_zero_day' : e.predicted_label;
+    return `
+    <div class="log-row ${sevClass(e.severity)}">
+      <div>${new Date(e.ts*1000).toLocaleTimeString()}</div>
+      <div class="ip">${e.src_ip}</div>
+      <div class="lbl" style="color:${badgeColor(label)}">${label}</div>
+      <div>${(e.confidence*100).toFixed(0)}%</div>
+      <div>${e.severity}</div>
+      <div class="action-${e.action}">${e.action}</div>
+      <div class="flags">${e.is_zero_day ? '<span class="flagpill zd">ZD</span>' : ''}${e.is_campaign ? '<span class="flagpill camp">CAMP</span>' : ''}</div>
+    </div>`;
+  }).join('');
+
+  const feed = el('narrativeFeed');
+  feed.innerHTML = events.slice(0, 15).map((e, i) => `
+    <div class="narrative-item ${e.is_campaign ? 'campaign' : (e.is_zero_day ? 'zero' : '')}">
+      <div class="narrative-time">
+        <span>${new Date(e.ts*1000).toLocaleTimeString()} · ${e.src_ip}</span>
+        <button class="speak-btn" data-speak-idx="${i}">🔊 read aloud</button>
+      </div>
+      <span data-narrative-idx="${i}">${e.narrative || ''}</span>
+    </div>`).join('');
+  feed.querySelectorAll('[data-speak-idx]').forEach(btn => {
+    btn.onclick = () => {
+      const idx = btn.dataset.speakIdx;
+      const text = feed.querySelector(`[data-narrative-idx="${idx}"]`).textContent;
+      speakText(text, btn);
+    };
+  });
+
+  checkAudioAlerts(events);
+
+  const campaignEvents = events.filter(e => e.is_campaign);
+  const banner = el('campaignBanner');
+  if(campaignEvents.length){
+    const latest = campaignEvents[0];
+    banner.classList.add('show');
+    el('campaignMsg').textContent = `Active campaign from ${latest.src_ip} — escalated to full isolation`;
+    el('campaignChain').textContent = latest.campaign_chain || '';
+    el('campaignLog').innerHTML = campaignEvents.slice(0,8).map(e =>
+      `<div style="padding:5px 0; border-bottom:1px solid var(--border-soft)">${new Date(e.ts*1000).toLocaleTimeString()} — <span style="color:var(--danger)">${e.src_ip}</span> — ${e.campaign_chain || ''}</div>`
+    ).join('');
+  } else {
+    banner.classList.remove('show');
+    el('campaignLog').textContent = 'No campaigns confirmed yet this session.';
+  }
+}
+
+async function refreshMetrics(){
+  const res = await fetch('/api/model_metrics');
+  if(!res.ok) return;
+  const m = await res.json();
+  el('kpiAccuracy').textContent = (m.accuracy*100).toFixed(1) + '%';
+  const entries = Object.entries(m.feature_importances).sort((a,b) => b[1]-a[1]);
+  const max = entries[0][1];
+  el('importanceBars').innerHTML = entries.map(([name, val]) => `
+    <div class="imp-row">
+      <div class="name">${name}</div>
+      <div class="imp-bar-bg"><div class="imp-bar" style="width:${(val/max*100).toFixed(1)}%"></div></div>
+      <div class="pct">${(val*100).toFixed(1)}%</div>
+    </div>`).join('');
+}
+
+const LABEL_COLORS = {normal:'#35d48a', dos:'#ff4d6a', probe:'#ffd166', brute_force:'#9b8cff', phishing:'#6aa6ff',
+  sql_injection:'#ff6ba8', malware_c2:'#ff9d4d', data_exfiltration:'#35b3d4', ransomware:'#ff2d55'};
+const ACTION_COLORS = {ignore:'#5b6472', alert_only:'#ffd166', block_ip:'#9b8cff', isolate_host:'#ff4d6a'};
+
+/* Custom-drawn donut: no external chart library, fully self-contained
+   and offline -- just SVG circle segments via stroke-dasharray, the same
+   technique used for the hero threat-level gauge above. */
+function updatePieChart(byLabel){
+  const labels = Object.keys(byLabel);
+  const values = Object.values(byLabel);
+  const total = values.reduce((a,b) => a+b, 0);
+  el('donutTotal').textContent = total;
+
+  const r = 60, cx = 75, cy = 75, circumference = 2 * Math.PI * r;
+  let offsetAcc = 0;
+  const segs = labels.map((label, i) => {
+    const val = values[i];
+    const frac = total > 0 ? val/total : 0;
+    const dash = frac * circumference;
+    const seg = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${LABEL_COLORS[label]||'#888'}"
+      stroke-width="20" stroke-dasharray="${dash} ${circumference-dash}"
+      stroke-dashoffset="${-offsetAcc}" transform="rotate(-90 ${cx} ${cy})"/>`;
+    offsetAcc += dash;
+    return seg;
+  }).join('');
+  el('donutSvg').innerHTML = total > 0
+    ? segs
+    : `<circle cx="75" cy="75" r="60" fill="none" stroke="var(--border)" stroke-width="20"/>`;
+
+  el('donutLegend').innerHTML = labels.map((label, i) => `
+    <div class="legend-row">
+      <div class="legend-swatch" style="background:${LABEL_COLORS[label]||'#888'}"></div>
+      <div class="legend-name">${label}</div>
+      <div class="legend-val">${values[i]}</div>
+    </div>`).join('') || '<div style="color:var(--text-dim)">no events yet</div>';
+}
+
+/* Custom horizontal bar chart -- plain divs, same data-console aesthetic
+   as the rest of the UI instead of a generic chart-library widget. */
+function updateActionChart(byAction){
+  const order = ['ignore','alert_only','block_ip','isolate_host'];
+  const values = order.map(a => byAction[a] || 0);
+  const max = Math.max(...values, 1);
+  el('actionBars').innerHTML = order.map((label, i) => `
+    <div class="bar-row">
+      <div class="bname">${label}</div>
+      <div class="bar-track"><div class="bar-fill" style="width:${(values[i]/max*100).toFixed(1)}%; background:${ACTION_COLORS[label]}"></div></div>
+      <div class="bval">${values[i]}</div>
+    </div>`).join('');
+}
+
+el('startBtn').onclick = async () => {
+  await fetch('/api/simulate/start', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({attack_probability: parseFloat(el('attackRate').value), events_per_second: parseFloat(el('eps').value)})
+  });
+  refreshStatus();
+};
+el('stopBtn').onclick = async () => { await fetch('/api/simulate/stop', {method:'POST'}); refreshStatus(); };
+el('clearBtn').onclick = async () => { await fetch('/api/events/clear', {method:'POST'}); refreshStatus(); refreshEvents(); };
+
+/* =====================================================================
+   VOICE FEATURES -- all client-side, free, built into the browser via
+   the Web Speech API. No server-side audio/ML code, no paid API keys.
+   speechSynthesis = text-to-speech (read-aloud + audio alerts + chat replies)
+   webkitSpeechRecognition = speech-to-text (chat mic input)
+   ===================================================================== */
+const speechSupported = 'speechSynthesis' in window;
+const recognitionSupported = ('webkitSpeechRecognition' in window) || ('SpeechRecognition' in window);
+
+function speakText(text, triggeringBtn){
+  if(!speechSupported || !text) return;
+  window.speechSynthesis.cancel(); // don't overlap multiple readouts
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.rate = 1.0;
+  if(triggeringBtn){
+    triggeringBtn.classList.add('speaking');
+    utt.onend = () => triggeringBtn.classList.remove('speaking');
+    utt.onerror = () => triggeringBtn.classList.remove('speaking');
+  }
+  window.speechSynthesis.speak(utt);
+}
+
+/* ---- Audio alerts for critical incidents ---- */
+let audioAlertsOn = false;
+let lastAnnouncedTs = 0;
+el('audioAlertToggle').onclick = () => {
+  audioAlertsOn = !audioAlertsOn;
+  el('audioAlertToggle').classList.toggle('on', audioAlertsOn);
+  el('audioAlertToggle').textContent = `🔊 audio alerts: ${audioAlertsOn ? 'on' : 'off'}`;
+  if(audioAlertsOn){
+    lastAnnouncedTs = Date.now()/1000; // don't immediately read out all existing history
+    speakText('Audio alerts enabled. I will announce critical incidents as they occur.');
+  }
+};
+
+function checkAudioAlerts(events){
+  if(!audioAlertsOn || !speechSupported) return;
+  // events are newest-first; announce any not-yet-announced critical ones, oldest of the new batch first
+  const critical = events.filter(e => (e.severity >= 85 || e.is_campaign) && e.ts > lastAnnouncedTs);
+  if(!critical.length) return;
+  critical.sort((a,b) => a.ts - b.ts);
+  critical.forEach(e => {
+    const label = e.is_zero_day ? 'unknown zero day pattern' : e.predicted_label.replace(/_/g,' ');
+    const prefix = e.is_campaign ? 'Critical alert. Confirmed attack campaign.' : 'Critical alert.';
+    speakText(`${prefix} ${label} detected from ${e.src_ip}. Severity ${e.severity}. Action: ${e.action.replace(/_/g,' ')}.`);
+  });
+  lastAnnouncedTs = Math.max(...critical.map(e => e.ts));
+}
+
+/* ---- AI Assistant chat panel ---- */
+const SUGGESTIONS = ["what's the threat level?", "any active campaigns?", "any zero-day catches?",
+  "show me ransomware events", "how accurate is the model?", "what should I do?"];
+el('chatSuggestions').innerHTML = SUGGESTIONS.map(s => `<button data-q="${s}">${s}</button>`).join('');
+el('chatSuggestions').addEventListener('click', (e) => {
+  const q = e.target?.dataset?.q;
+  if(q){ el('chatInput').value = q; sendChat(); }
+});
+
+function addChatMessage(role, text){
+  const log = el('chatLog');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  if(role === 'bot'){
+    div.innerHTML = `<span class="msg-text">${text}</span><br/><button class="speak-btn">🔊 listen</button>`;
+    div.querySelector('.speak-btn').onclick = (ev) => speakText(text, ev.target);
+  } else {
+    div.textContent = text;
+  }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+
+async function sendChat(){
+  const input = el('chatInput');
+  const question = input.value.trim();
+  if(!question) return;
+  addChatMessage('user', question);
+  input.value = '';
+  try{
+    const res = await fetch('/api/assistant/ask', {
+      method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question})
+    });
+    const data = await res.json();
+    addChatMessage('bot', data.answer || 'Sorry, I could not process that.');
+  } catch(err){
+    addChatMessage('bot', 'Could not reach the assistant API.');
+  }
+}
+el('chatSendBtn').onclick = sendChat;
+el('chatInput').addEventListener('keydown', (e) => { if(e.key === 'Enter') sendChat(); });
+addChatMessage('bot', "Hi, I'm the AI analyst assistant. Ask me anything about the live detection data, or tap a suggestion below.");
+
+/* ---- Voice input (speech-to-text) for the chat mic button ---- */
+if(recognitionSupported){
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const recognizer = new Recognition();
+  recognizer.continuous = false;
+  recognizer.interimResults = false;
+  recognizer.lang = 'en-US';
+
+  let listening = false;
+  el('micBtn').onclick = () => {
+    if(listening){ recognizer.stop(); return; }
+    try { recognizer.start(); listening = true; el('micBtn').classList.add('listening'); }
+    catch(e){ /* already started */ }
+  };
+  recognizer.onresult = (event) => {
+    const transcript = event.results[0][0].transcript;
+    el('chatInput').value = transcript;
+    sendChat();
+  };
+  recognizer.onend = () => { listening = false; el('micBtn').classList.remove('listening'); };
+  recognizer.onerror = () => { listening = false; el('micBtn').classList.remove('listening'); };
+} else {
+  el('micBtn').disabled = true;
+  el('micBtn').title = 'Voice input not supported in this browser';
+  el('voiceNote').textContent = 'Voice input needs Chrome or Edge. Text chat works everywhere.';
+}
+
+if(!speechSupported){
+  el('voiceNote').textContent += ' Text-to-speech is not available in this browser.';
+}
+
+refreshMetrics();
+refreshStatus();
+refreshEvents();
+setInterval(refreshStatus, 1500);
+setInterval(refreshEvents, 1500);
+</script>
+</body>
+</html>

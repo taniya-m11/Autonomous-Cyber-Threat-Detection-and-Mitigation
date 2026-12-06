@@ -1,0 +1,198 @@
+{
+  "accuracy": 0.922962962962963,
+  "labels": [
+    "normal",
+    "dos",
+    "probe",
+    "brute_force",
+    "phishing",
+    "sql_injection",
+    "malware_c2",
+    "data_exfiltration",
+    "ransomware"
+  ],
+  "confusion_matrix": [
+    [
+      269,
+      0,
+      0,
+      2,
+      13,
+      2,
+      88,
+      1,
+      0
+    ],
+    [
+      0,
+      375,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      375,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      2,
+      0,
+      0,
+      364,
+      0,
+      7,
+      2,
+      0,
+      0
+    ],
+    [
+      9,
+      0,
+      0,
+      0,
+      366,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      6,
+      0,
+      0,
+      0,
+      0,
+      357,
+      12,
+      0,
+      0
+    ],
+    [
+      103,
+      0,
+      0,
+      1,
+      1,
+      7,
+      263,
+      0,
+      0
+    ],
+    [
+      1,
+      0,
+      0,
+      0,
+      2,
+      0,
+      0,
+      372,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      1,
+      374
+    ]
+  ],
+  "classification_report": {
+    "normal": {
+      "precision": 0.6897435897435897,
+      "recall": 0.7173333333333334,
+      "f1-score": 0.7032679738562092,
+      "support": 375.0
+    },
+    "dos": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 375.0
+    },
+    "probe": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 375.0
+    },
+    "brute_force": {
+      "precision": 0.9918256130790191,
+      "recall": 0.9706666666666667,
+      "f1-score": 0.9811320754716981,
+      "support": 375.0
+    },
+    "phishing": {
+      "precision": 0.9581151832460733,
+      "recall": 0.976,
+      "f1-score": 0.9669749009247027,
+      "support": 375.0
+    },
+    "sql_injection": {
+      "precision": 0.9571045576407506,
+      "recall": 0.952,
+      "f1-score": 0.9545454545454546,
+      "support": 375.0
+    },
+    "malware_c2": {
+      "precision": 0.7205479452054795,
+      "recall": 0.7013333333333334,
+      "f1-score": 0.7108108108108108,
+      "support": 375.0
+    },
+    "data_exfiltration": {
+      "precision": 0.9946524064171123,
+      "recall": 0.992,
+      "f1-score": 0.9933244325767691,
+      "support": 375.0
+    },
+    "ransomware": {
+      "precision": 1.0,
+      "recall": 0.9973333333333333,
+      "f1-score": 0.9986648865153538,
+      "support": 375.0
+    },
+    "accuracy": 0.922962962962963,
+    "macro avg": {
+      "precision": 0.9235543661480027,
+      "recall": 0.922962962962963,
+      "f1-score": 0.923191170522333,
+      "support": 3375.0
+    },
+    "weighted avg": {
+      "precision": 0.9235543661480027,
+      "recall": 0.922962962962963,
+      "f1-score": 0.9231911705223331,
+      "support": 3375.0
+    }
+  },
+  "feature_importances": {
+    "duration": 0.022165268124387398,
+    "protocol_type": 0.016698207879508306,
+    "src_bytes": 0.13346796320128518,
+    "dst_bytes": 0.1192521533215005,
+    "count": 0.06323889423915303,
+    "srv_count": 0.06847018968914735,
+    "serror_rate": 0.059262610452611886,
+    "rerror_rate": 0.13885555870150332,
+    "same_srv_rate": 0.12725075982837333,
+    "dst_host_count": 0.12150372604462545,
+    "num_failed_logins": 0.11593941424171257,
+    "is_guest_login": 0.013895254276191702
+  }
+}
